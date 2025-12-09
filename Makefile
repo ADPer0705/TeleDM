@@ -1,35 +1,59 @@
 .PHONY: install config install-dev lint format quality clean pip-clean nuke-venv run build release default
 
-#----- setup -----
+# -----------------------------
+# Installation
+# -----------------------------
 install:
 	pip install -e .
-
-config:
-	teledm config
 
 install-dev:
 	pip install -e .[dev]
 
-#----- Code quality -----
-# Linting and Imports
+# -----------------------------
+# Code Quality
+# -----------------------------
 lint:
 	ruff check --fix .
 
-# formatting
 format:
-	black .
+	ruff format .
 
-# Run all quality checks
 quality: lint format
 
-#----- Build & Release -----
+#-----------------------------
+# Build and Release
+#-----------------------------
 build: clean
 	python -m build
 
-release: build
-	twine upload dist/*
+dist: build
+	@echo "→ Attempting to build DEB package..."
+	@fpm -s python -t deb dist/*.whl || echo "Skipped: fpm DEB build failed or unavailable."
 
-#----- Misc -----
+	@echo "→ Attempting to build RPM package..."
+	@fpm -s python -t rpm dist/*.whl || echo "Skipped: fpm RPM build failed or unavailable."
+
+	@echo "→ Attempting to build AppImage..."
+	@bash scripts/build_appimage.sh || echo "Skipped: AppImage build failed or unavailable."
+
+	@echo "→ Attempting to build Windows EXE..."
+	@python -m nuitka \
+	    --onefile \
+	    --windows-console=no \
+	    --include-data-dir=src/TeleDM=TeleDM \
+	    --follow-imports \
+	    --enable-plugin=tk-inter \
+	    src/TeleDM/cli.py \
+	    || echo "Skipped: Nuitka EXE build failed or unavailable."
+
+	@echo "→ Attempting to build macOS .app bundle..."
+	@python setup-macapp.py py2app || echo "Skipped: macOS build failed or unavailable."
+
+	@echo "\nDist build complete. Any unsupported formats were skipped automatically."
+
+#-----------------------------
+# Cleanup
+#-----------------------------
 clean:
 	rm -rf build dist *.egg-info __pycache__ .ruff_cache
 	find . -type d -name "__pycache__" -exec rm -rf {} +
@@ -51,9 +75,18 @@ nuke-venv:
 	pip freeze | grep -v "@" | cut -d= -f1 | xargs pip uninstall -y
 	pip freeze | cut -d' ' -f1 | xargs pip uninstall -y
 
+#-----------------------------
+# Run Application
+#-----------------------------
 run:
 	teledm
 
+config:
+	teledm config
+
+#-----------------------------
+# Default Target
+#-----------------------------
 default: # Listing the make commands
 	@echo "Makefile commands:"
 	@echo "  install        - Install the package"

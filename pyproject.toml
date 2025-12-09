@@ -1,43 +1,44 @@
 [build-system]
-requires = ["setuptools>=42", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [project]
 name = "TeleDM"
-version = "1.0.0"
-description = "A Telegram Download Manager with a GUI, for when the file is too large and you just can't keep the tab in focus"
+dynamic = ["version"]
+description = "A Telegram Download Manager with a GUI, useful for downloading large Telegram files without keeping the app open."
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
+requires-python = ">=3.8"
+
 authors = [
-    {name = "ADPer", email = "adper0705@gmail.com"}
+    { name = "ADPer", email = "adper0705@gmail.com" }
 ]
+
 keywords = ["telegram", "download manager", "asyncio", "tkinter", "gui", "cli"]
+
 classifiers = [
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3 :: Only",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Topic :: Communications :: Chat",
     "Topic :: Internet :: File Transfer Protocol (FTP)",
     "Topic :: Utilities",
 ]
+
 dependencies = [
-    "cryptg==0.5.2",
-    "platformdirs==4.2.2",
-    "pyaes==1.6.1",
-    "pyasn1==0.6.0",
-    "rsa==4.9",
-    "Telethon==1.34.0",
-    "aiosqlite==0.20.0"
+    "cryptg",
+    "platformdirs",
+    "Telethon>=1.34",
+    "aiosqlite",
 ]
+
+[project.scripts]
+teledm = "TeleDM.cli:main"
 
 [project.optional-dependencies]
 dev = [
     "ruff",
-    "black",
+    "mypy",
 ]
 
 [project.urls]
@@ -45,56 +46,70 @@ Homepage = "https://github.com/ADPer0705/telegram-download-manager"
 Repository = "https://github.com/ADPer0705/telegram-download-manager"
 Issues = "https://github.com/ADPer0705/telegram-download-manager/issues"
 
-# This is the new section that makes it a CLI tool
-[project.scripts]
-teledm = "TeleDM.cli:main"
+# -----------------------------
+# Versioning (Hatch)
+# -----------------------------
+[tool.hatch.version]
+path = "src/TeleDM/__init__.py"
 
-[tool.setuptools]
-package-dir = {"" = "src"}
-include-package-data = true
+# -----------------------------
+# Build (Hatch)
+# -----------------------------
+[tool.hatch.build]
+include = [
+    "src/TeleDM/**/*.py",
+    "src/TeleDM/**/*.png",
+    "src/TeleDM/**/*.ico",
+    "src/TeleDM/**/*.json",
+    "LICENSE",
+    "README.md",
+]
 
-[tool.setuptools.packages.find]
-where = ["src"]
-exclude = ["tests*"]
+[tool.hatch.build.targets.wheel]
+packages = ["TeleDM"]
 
-[tool.black]
-line-length = 100
-target-version = ["py38", "py39", "py310", "py311", "py312"]
-include = '\.pyi?$'
-extend-exclude = '''
-/(
-  # directories
-  \.eggs
-  | \.git
-  | \.hg
-  | \.mypy_cache
-  | \.tox
-  | \.venv
-  | build
-  | dist
-)/
-'''
-
+# -----------------------------
+# Ruff (Lint + Format)
+# -----------------------------
 [tool.ruff]
 line-length = 100
 target-version = "py38"
-extend-exclude = [".git", ".venv", "build", "dist"]
+extend-exclude = [
+    ".git",
+    ".venv",
+    "build",
+    "dist",
+]
 
 [tool.ruff.lint]
 select = [
-    "E",    # pycodestyle errors
-    "W",    # pycodestyle warnings
-    "F",    # Pyflakes
-    "I",    # isort
-    "C",    # flake8-comprehensions
-    "B",    # flake8-bugbear
-    "UP",   # pyupgrade
-    "ARG",  # flake8-unused-arguments
-    "SIM",  # flake8-simplify
-]
-ignore = [
-    "E501",  # line-too-long (handled by black)
+    "E", "W",  # pycodestyle
+    "F",       # Pyflakes
+    "I",       # isort
+    "C",       # flake8-comprehensions
+    "B",       # bugbear
+    "UP",      # pyupgrade
+    "SIM",     # simplify
+    # Optional but beneficial for Tkinter:
+    "ASYNC",   # catches accidental async misuse in GUI loops
 ]
 
+ignore = [
+    "E501",  # long lines handled by formatter
+]
+
+[tool.ruff.format]
+preview = true
+
 [tool.ruff.lint.isort]
-known-first-party = ["TeleDM"] # Changed this from "src" to your package name
+known-first-party = ["TeleDM"]
+
+# -----------------------------
+# Mypy (Static Type Checking)
+# -----------------------------
+[tool.mypy]
+python_version = "3.8"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true
+follow_imports = "silent"

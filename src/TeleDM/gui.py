@@ -10,7 +10,6 @@ Features:
 
 from __future__ import annotations
 
-import atexit
 import asyncio
 import threading
 import tkinter as tk
@@ -208,7 +207,8 @@ class TeleDMGUI:
         """Stop background event loop."""
         if self.loop and self.loop.is_running():
             self.loop.call_soon_threadsafe(self.loop.stop)
-            self.loop_thread.join(timeout=2)
+            if self.loop_thread:
+                self.loop_thread.join(timeout=2)
             self.loop = None
             self.logger.info("Async event loop stopped")
 
